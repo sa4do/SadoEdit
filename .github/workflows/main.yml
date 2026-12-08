@@ -13,9 +13,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
-      - run: unzip -q SadoEdit.zip
-      - run: cd SadoEdit && gradle assembleDebug --no-daemon
+      - name: Build
+        run: |
+          ls -la
+          if [ -f SadoEdit.zip ]; then unzip -q -o SadoEdit.zip; fi
+          S=$(find . -name settings.gradle.kts -not -path './.git/*' | head -n1)
+          echo "Found: $S"
+          cd "$(dirname "$S")"
+          gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: SadoEdit-debug-apk
-          path: SadoEdit/app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
