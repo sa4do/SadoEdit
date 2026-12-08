@@ -14,13 +14,21 @@ jobs:
         with:
           gradle-version: 8.9
       - name: Build
+        shell: bash
         run: |
-          ls -la
-          if [ -f SadoEdit.zip ]; then unzip -q -o SadoEdit.zip; fi
+          { echo "## Repo files"; echo '```'; ls -la; echo '```'; } >> $GITHUB_STEP_SUMMARY
+          for z in *.zip; do [ -f "$z" ] && unzip -q -o "$z"; done
           S=$(find . -name settings.gradle.kts -not -path './.git/*' | head -n1)
-          echo "Found: $S"
+          if [ -z "$S" ]; then
+            { echo "## settings.gradle.kts NOT FOUND"; echo '```'; find . -not -path './.git/*' | head -50; echo '```'; } >> $GITHUB_STEP_SUMMARY
+            exit 1
+          fi
           cd "$(dirname "$S")"
-          gradle assembleDebug --no-daemon
+          set +e
+          gradle assembleDebug --no-daemon --stacktrace > /tmp/build.log 2>&1
+          CODE=$?
+          { echo "## Gradle exit code: $CODE"; echo '```'; tail -n 70 /tmp/build.log; echo '```'; } >> $GITHUB_STEP_SUMMARY
+          exit $CODE
       - uses: actions/upload-artifact@v4
         with:
           name: SadoEdit-debug-apk
